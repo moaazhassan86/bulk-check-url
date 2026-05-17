@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bulk URL Checker - Moz & Semrush</title>
+<style>
+  :root{
+    --bg:#f6f8fb; --card:#ffffff; --ink:#1f2937; --muted:#6b7280;
+    --line:#e5e7eb; --brand:#3b5bdb; --brand-2:#4c6ef5;
+    --green:#10b981; --green-2:#059669; --red:#ef4444; --slate:#64748b;
+    --warn:#f59e0b; --amber-bg:#fffbeb; --amber-bd:#fde68a;
+    --info-bg:#eff6ff; --info-bd:#bfdbfe;
+    --shadow:0 1px 3px rgba(0,0,0,.05),0 1px 2px rgba(0,0,0,.04);
+    --shadow-lg:0 10px 25px rgba(0,0,0,.08),0 4px 10px rgba(0,0,0,.04);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);color:var(--ink);min-height:100vh;
+    padding:30px 16px 60px;line-height:1.5;
+  }
+  .container{max-width:1180px;margin:0 auto}
+
+  .header{text-align:center;margin-bottom:24px}
+  .title{
+    display:inline-block;background:var(--brand);color:#fff;
+    padding:12px 28px;font-size:28px;font-weight:800;
+    border-radius:6px;letter-spacing:.3px;
+  }
+  .subtitle{
+    display:inline-block;background:var(--brand-2);color:#fff;
+    padding:8px 18px;margin-top:12px;border-radius:4px;font-size:14px;
+  }
+
+  .alert{
+    background:var(--info-bg);border:1px solid var(--info-bd);
+    border-radius:10px;padding:14px 18px;margin-bottom:18px;
+    font-size:14px;line-height:1.6;
+  }
+  .alert h4{margin:0 0 8px;font-size:15px;color:#1e40af}
+  .alert.warn{background:#fef3c7;border-color:#fcd34d}
+  .alert.warn h4{color:#92400e}
+  .alert.ok{background:#dcfce7;border-color:#86efac}
+  .alert.ok h4{color:#166534}
+  .alert code{background:rgba(0,0,0,.06);padding:1px 6px;border-radius:3px;font-size:12px;direction:ltr;display:inline-block}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+  .stat{
+    background:#fff;border-radius:10px;padding:14px 16px;
+    box-shadow:var(--shadow);border-left:3px solid var(--brand-2);
+  }
+  .stat .label{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:600;margin-bottom:4px}
+  .stat .value{font-size:20px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+  .stat .sub{font-size:11px;color:var(--muted);margin-top:2px}
+  .stat.warn{border-color:var(--warn)} .stat.warn .value{color:var(--warn)}
+  .stat.danger{border-color:var(--red)} .stat.danger .value{color:var(--red)}
+  .stat.good{border-color:var(--green)}
+
+  .card{background:var(--card);border-radius:10px;padding:24px;box-shadow:var(--shadow);margin-bottom:18px}
+
+  .label-pill{display:inline-block;background:var(--brand);color:#fff;padding:5px 12px;border-radius:4px;font-size:13px;font-weight:600;margin-bottom:10px}
+  textarea{
+    width:100%;min-height:160px;padding:14px;border:1px solid var(--line);
+    border-radius:8px;font-family:"SFMono-Regular",Menlo,Monaco,Consolas,monospace;
+    font-size:13px;color:#374151;resize:vertical;outline:none;transition:border-color .15s;
+  }
+  textarea:focus{border-color:var(--brand)}
+
+  .row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:16px}
+  .row label{font-weight:600;font-size:14px}
+  select{padding:7px 10px;border:1px solid #c4c9d6;border-radius:6px;font-size:14px;background:#fff;outline:none;cursor:pointer}
+  select:focus{border-color:var(--brand)}
+  .active-pill{color:var(--green-2);font-weight:600;font-size:14px}
+  .active-pill.none{color:var(--muted);font-weight:500}
+  .mode-pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:600}
+  .mode-pill.direct{background:#fef3c7;color:#92400e}
+  .mode-pill.proxy{background:#dcfce7;color:#166534}
+
+  .actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .btn{
+    border:none;padding:11px 22px;font-size:14px;font-weight:600;
+    border-radius:6px;cursor:pointer;color:#fff;
+    transition:transform .05s, box-shadow .15s, opacity .15s;
+  }
+  .btn:hover{box-shadow:0 4px 10px rgba(0,0,0,.1)}
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .btn-config{background:var(--green)}
+  .btn-analyze{background:var(--brand-2)}
+  .btn-clear{background:var(--slate)}
+  .btn-export{background:var(--green-2)}
+
+  .modal-backdrop{display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:50;align-items:center;justify-content:center;padding:16px}
+  .modal-backdrop.open{display:flex}
+  .modal{background:#fff;border-radius:12px;width:100%;max-width:580px;padding:24px;box-shadow:var(--shadow-lg);max-height:90vh;overflow-y:auto}
+  .modal h3{margin:0 0 6px;font-size:18px}
+  .modal p.hint{margin:0 0 18px;color:var(--muted);font-size:13px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#374151}
+  .field input[type=text],.field input[type=password],.field input[type=number]{
+    width:100%;padding:9px 12px;border:1px solid var(--line);
+    border-radius:6px;font-size:13px;font-family:inherit;outline:none;
+  }
+  .field input:focus{border-color:var(--brand)}
+  .field .note{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .field .note a{color:var(--brand)}
+  .field .note code{background:#f3f4f6;padding:1px 5px;border-radius:3px;font-size:11px;direction:ltr;display:inline-block}
+  .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+
+  .estimator{background:var(--amber-bg);border:1px solid var(--amber-bd);border-radius:8px;padding:12px 14px;margin-top:14px;font-size:13px;display:none}
+  .estimator.show{display:block}
+  .estimator strong{color:#b45309}
+  .estimator .save-line{color:var(--green-2);margin-top:4px;font-weight:600}
+
+  .progress-wrap{margin-top:18px;display:none}
+  .progress-wrap.show{display:block}
+  .progress-bar{width:100%;height:8px;background:#eef0f4;border-radius:99px;overflow:hidden}
+  .progress-fill{height:100%;background:var(--brand-2);width:0%;transition:width .25s ease}
+  .progress-text{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
+
+  .results-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+  .results-head h2{margin:0;font-size:18px}
+  .results-meta{color:var(--muted);font-size:13px}
+
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:820px}
+  th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line)}
+  th{background:#f9fafb;font-weight:600;color:#374151;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#fafbfc}
+  td.url-cell{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:left}
+  td.url-cell a{color:var(--brand);text-decoration:none}
+  td.url-cell a:hover{text-decoration:underline}
+  td.num{font-variant-numeric:tabular-nums;font-weight:600}
+  td.num.good{color:var(--green-2)} td.num.warn{color:var(--warn)} td.num.bad{color:var(--red)}
+  .status-ok{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;background:#ecfdf5;color:var(--green-2)}
+  .status-err{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;background:#fef2f2;color:var(--red)}
+  .status-cache{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;background:#eff6ff;color:#2563eb}
+  .status-blocked{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;background:#fef3c7;color:#b45309}
+
+  .tabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
+  .tab{padding:10px 16px;cursor:pointer;font-size:14px;color:var(--muted);border-bottom:2px solid transparent;font-weight:500}
+  .tab.active{color:var(--brand);border-color:var(--brand);font-weight:600}
+  .tab-panel{display:none}
+  .tab-panel.active{display:block}
+
+  .checkbox-row{display:flex;align-items:flex-start;gap:8px;margin-top:8px}
+  .checkbox-row input{width:auto;margin:3px 0 0}
+  .checkbox-row label{font-weight:500;font-size:13px;margin:0}
+
+  @media (max-width:760px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .title{font-size:22px;padding:10px 18px}
+    .card{padding:18px}
+    th,td{padding:8px}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="title">Bulk URL Checker</div>
+    <div style="margin-top:8px">
+      <span class="subtitle">Moz &amp; Semrush · Powered by Vercel</span>
+    </div>
+  </div>
+
+  <div id="mode-banner" class="alert ok">
+    <h4>✓ Ready</h4>
+    <div>Click <strong>Configure</strong> to add your Semrush or Moz API keys.</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="label">API Units Used</div><div class="value" id="stat-units-val">0</div><div class="sub">this session</div></div>
+    <div class="stat" id="stat-today"><div class="label">Today's Calls</div><div class="value" id="stat-today-val">0 / ∞</div><div class="sub" id="stat-today-sub">daily limit</div></div>
+    <div class="stat good"><div class="label">Cache Saves</div><div class="value" id="stat-cache-val">0</div><div class="sub">domains skipped (no cost)</div></div>
+    <div class="stat"><div class="label">Cached Domains</div><div class="value" id="stat-cached-total-val">0</div><div class="sub"><a href="#" id="link-clear-cache" style="color:var(--brand);text-decoration:none">clear cache</a></div></div>
+  </div>
+
+  <div class="card">
+    <div class="label-pill">Enter URLs (one per line):</div>
+    <textarea id="urls" placeholder="https://example.com&#10;https://another-example.com&#10;https://website.org"></textarea>
+
+    <div class="row">
+      <label>Provider:</label>
+      <select id="provider">
+        <option value="auto">Auto-detect</option>
+        <option value="moz">Moz</option>
+        <option value="semrush">Semrush</option>
+      </select>
+      <span id="active-pill" class="active-pill none">No API configured</span>
+      <span id="mode-pill" class="mode-pill proxy">🛡 Proxy mode</span>
+    </div>
+
+    <div class="estimator" id="estimator">
+      <div id="est-line"></div>
+      <div class="save-line" id="est-save" style="display:none"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-config" id="btn-config">⚙ Configure</button>
+      <button class="btn btn-analyze" id="btn-analyze">Analyze URLs</button>
+      <button class="btn btn-clear" id="btn-clear">Clear</button>
+    </div>
+
+    <div class="progress-wrap" id="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="progress-text" id="progress-text">Preparing…</div>
+    </div>
+  </div>
+
+  <div class="card" id="results-card" style="display:none">
+    <div class="results-head">
+      <h2 id="results-title">Results</h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="results-meta" id="results-meta"></span>
+        <button class="btn btn-export" id="btn-export">Export CSV</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="results-table"><thead></thead><tbody></tbody></table>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal">
+  <div class="modal">
+    <h3>Configure</h3>
+    <p class="hint">API keys are stored locally in your browser, OR on the Vercel server via Environment Variables (more secure).</p>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="semrush">Semrush</div>
+      <div class="tab" data-tab="moz">Moz</div>
+      <div class="tab" data-tab="limits">Limits &amp; Cache</div>
+    </div>
+
+    <div class="tab-panel active" data-panel="semrush">
+      <div class="field">
+        <label>Semrush API Key</label>
+        <input type="password" id="semrush-key" placeholder="Your Semrush API key" autocomplete="off">
+        <div class="note">Get it from <a href="https://www.semrush.com/accounts/subscription-info/api-units/" target="_blank">Semrush API page</a>. Leave empty if you added <code>SEMRUSH_KEY</code> to Vercel Environment Variables.</div>
+      </div>
+      <div class="field">
+        <label>Database</label>
+        <input type="text" id="semrush-db" placeholder="us" value="us">
+        <div class="note">Two-letter code (us, uk, de, fr, …).</div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="moz">
+      <div class="field">
+        <label>Moz API Token (JWT)</label>
+        <input type="password" id="moz-token" placeholder="eyJhbGciOi…" autocomplete="off">
+        <div class="note">Get it from <a href="https://moz.com/api/keys" target="_blank">Moz API Keys</a>. Leave empty if you added <code>MOZ_TOKEN</code> to Vercel Environment Variables.</div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="limits">
+      <div class="field">
+        <label>Daily call limit — Semrush</label>
+        <input type="number" id="lim-semrush" min="0" step="1" placeholder="0 = unlimited" value="0">
+        <div class="note">Stops further calls once reached. 0 = no cap.</div>
+      </div>
+      <div class="field">
+        <label>Daily call limit — Moz</label>
+        <input type="number" id="lim-moz" min="0" step="1" placeholder="0 = unlimited" value="0">
+        <div class="note">Stops further calls once reached. 0 = no cap.</div>
+      </div>
+      <div class="field">
+        <label>Cache lifetime (days)</label>
+        <input type="number" id="cache-days" min="1" max="365" step="1" value="30">
+        <div class="note">Same domain + provider results are reused at zero cost within this window.</div>
+      </div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="opt-skip-backlinks">
+        <label for="opt-skip-backlinks"><strong>Skip Semrush backlinks call</strong> (saves ~40 units/domain — drops Authority Score, Backlinks, Ref Domains)</label>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-clear" id="modal-cancel">Cancel</button>
+      <button class="btn btn-config" id="modal-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   CONSTANTS
+============================================================ */
+const STORAGE_KEY = 'bulkURLChecker_v4';
+const CACHE_KEY   = 'bulkURLChecker_cache_v4';
+const COUNTER_KEY = 'bulkURLChecker_counters_v4';
+
+// Proxy URL مسار نسبي - يعمل تلقائياً على Vercel أو أي استضافة
+const PROXY_URL = '/api/proxy';
+
+const COST = {
+  semrush_domain_ranks: 10,
+  semrush_backlinks_overview: 40,
+  moz_site_metrics: 1,
+};
+
+/* ============================================================
+   STORAGE
+============================================================ */
+function loadJSON(key, fallback){
+  try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch{ return fallback; }
+}
+function saveJSON(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch{} }
+
+/* ============================================================
+   STATE
+============================================================ */
+const saved = loadJSON(STORAGE_KEY, {});
+const state = {
+  apis: {
+    semrush: { key: saved.semrush?.key || '', db: saved.semrush?.db || 'us' },
+    moz:     { token: saved.moz?.token || '' },
+  },
+  limits: {
+    semrush: saved.limits?.semrush ?? 0,
+    moz:     saved.limits?.moz ?? 0,
+  },
+  cacheDays: saved.cacheDays ?? 30,
+  skipBacklinks: saved.skipBacklinks ?? false,
+  results: [],
+  activeProvider: null,
+  sessionUnits: 0,
+  sessionCacheSaves: 0,
+};
+
+const cache = loadJSON(CACHE_KEY, {moz:{}, semrush:{}});
+const counters = loadJSON(COUNTER_KEY, {moz:{date:'',calls:0,units:0}, semrush:{date:'',calls:0,units:0}});
+
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function ensureTodayCounter(provider){
+  if(counters[provider].date !== todayStr()){
+    counters[provider] = { date: todayStr(), calls:0, units:0 };
+    saveJSON(COUNTER_KEY, counters);
+  }
+}
+function bumpCounter(provider, units){
+  ensureTodayCounter(provider);
+  counters[provider].calls += 1;
+  counters[provider].units += units;
+  state.sessionUnits += units;
+  saveJSON(COUNTER_KEY, counters);
+  renderStats();
+}
+function persistSettings(){
+  saveJSON(STORAGE_KEY, {
+    semrush: state.apis.semrush,
+    moz: state.apis.moz,
+    limits: state.limits,
+    cacheDays: state.cacheDays,
+    skipBacklinks: state.skipBacklinks,
+  });
+}
+
+/* ============================================================
+   ELEMENTS
+============================================================ */
+const $ = id => document.getElementById(id);
+const elUrls = $('urls');
+const elProvider = $('provider');
+const elActivePill = $('active-pill');
+const elBtnConfig = $('btn-config');
+const elBtnAnalyze = $('btn-analyze');
+const elBtnClear = $('btn-clear');
+const elBtnExport = $('btn-export');
+const elModal = $('modal');
+const elProgressWrap = $('progress-wrap');
+const elProgressFill = $('progress-fill');
+const elProgressText = $('progress-text');
+const elResultsCard = $('results-card');
+const elResultsTitle = $('results-title');
+const elResultsMeta = $('results-meta');
+const elTable = $('results-table');
+const elEstimator = $('estimator');
+const elEstLine = $('est-line');
+const elEstSave = $('est-save');
+
+/* ============================================================
+   UTIL
+============================================================ */
+function extractDomain(url){
+  try{
+    let u = url.trim();
+    if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    return new URL(u).hostname.replace(/^www\./,'');
+  }catch{ return url.trim().replace(/^https?:\/\//,'').replace(/^www\./,'').split('/')[0]; }
+}
+function fmtNum(n){
+  if(n === null || n === undefined || n === '' || isNaN(n)) return '—';
+  const x = Number(n);
+  if(x >= 1e9) return (x/1e9).toFixed(1)+'B';
+  if(x >= 1e6) return (x/1e6).toFixed(1)+'M';
+  if(x >= 1e3) return (x/1e3).toFixed(1)+'K';
+  return x.toLocaleString();
+}
+function scoreClass(v, good=50, warn=30){
+  if(v === null || v === undefined || isNaN(v)) return '';
+  const x = Number(v);
+  if(x >= good) return 'good';
+  if(x >= warn) return 'warn';
+  return 'bad';
+}
+function spamClass(v){
+  if(v === null || v === undefined || isNaN(v)) return '';
+  const x = Number(v);
+  if(x <= 3) return 'good';
+  if(x <= 6) return 'warn';
+  return 'bad';
+}
+function escape(s){
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ============================================================
+   CACHE
+============================================================ */
+function getCached(provider, domain){
+  const entry = cache[provider]?.[domain];
+  if(!entry) return null;
+  const ageMs = Date.now() - entry.ts;
+  const maxMs = state.cacheDays * 24 * 60 * 60 * 1000;
+  if(ageMs > maxMs) return null;
+  return entry;
+}
+function setCached(provider, domain, data){
+  if(!cache[provider]) cache[provider] = {};
+  cache[provider][domain] = { ts: Date.now(), data };
+  saveJSON(CACHE_KEY, cache);
+}
+function cacheCount(){
+  return Object.keys(cache.moz||{}).length + Object.keys(cache.semrush||{}).length;
+}
+function clearCache(){
+  cache.moz = {}; cache.semrush = {};
+  saveJSON(CACHE_KEY, cache);
+  renderStats();
+}
+
+/* ============================================================
+   PROVIDER
+============================================================ */
+function refreshActiveProvider(){
+  const sel = elProvider.value;
+  let active = null;
+
+  // أي مفتاح في المتصفح يفعل المزود، أو الإعدادات على السيرفر ستفعّل كلا الاثنين
+  // طالما الـ proxy يعمل، نفترض أن المفاتيح موجودة (المتصفح أو env vars)
+  const hasSemrush = true; // proxy سيقرر
+  const hasMoz = true;
+
+  if(sel === 'auto'){
+    // أولوية للمفتاح المكتوب يدوياً، وإلا semrush كافتراضي
+    if(state.apis.semrush.key) active = 'semrush';
+    else if(state.apis.moz.token) active = 'moz';
+    else active = 'semrush'; // افتراضي - سيُجلب من env vars
+  } else {
+    active = sel;
+  }
+
+  state.activeProvider = active;
+  elActivePill.textContent = 'Active: ' + (active === 'moz' ? 'Moz' : 'Semrush');
+  elActivePill.classList.remove('none');
+
+  refreshEstimator();
+  renderStats();
+}
+
+/* ============================================================
+   ESTIMATOR
+============================================================ */
+function refreshEstimator(){
+  const raw = elUrls.value.trim();
+  if(!raw || !state.activeProvider){
+    elEstimator.classList.remove('show');
+    return;
+  }
+  const urls = raw.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const domains = [...new Set(urls.map(extractDomain))];
+  const provider = state.activeProvider;
+
+  let cached = 0, fresh = 0;
+  domains.forEach(d => getCached(provider, d) ? cached++ : fresh++);
+
+  let unitsPerFresh, breakdown;
+  if(provider === 'semrush'){
+    unitsPerFresh = COST.semrush_domain_ranks + (state.skipBacklinks ? 0 : COST.semrush_backlinks_overview);
+    breakdown = state.skipBacklinks
+      ? `${COST.semrush_domain_ranks} units (domain_ranks only)`
+      : `${COST.semrush_domain_ranks} (domain_ranks) + ${COST.semrush_backlinks_overview} (backlinks_overview) = ${unitsPerFresh} units/domain`;
+  } else {
+    unitsPerFresh = COST.moz_site_metrics;
+    breakdown = `1 row per domain (Moz monthly quota)`;
+  }
+  const estUnits = fresh * unitsPerFresh;
+  const savedByCache = cached * unitsPerFresh;
+  const unit = provider==='moz'?'rows':'units';
+
+  elEstLine.innerHTML =
+    `<strong>${urls.length}</strong> URL${urls.length>1?'s':''} → <strong>${domains.length}</strong> unique domain${domains.length>1?'s':''}. ` +
+    `Estimated cost: <strong>${estUnits} ${unit}</strong> (${fresh} fresh × ${unitsPerFresh})<br>` +
+    `<span style="color:#92400e;font-size:12px">${breakdown}</span>`;
+
+  if(cached > 0){
+    elEstSave.style.display = 'block';
+    elEstSave.textContent = `💰 ${cached} domain${cached>1?'s':''} from cache → saving ${savedByCache} ${unit}.`;
+  } else {
+    elEstSave.style.display = 'none';
+  }
+  elEstimator.classList.add('show');
+}
+elUrls.addEventListener('input', refreshEstimator);
+
+/* ============================================================
+   STATS
+============================================================ */
+function renderStats(){
+  $('stat-units-val').textContent = state.sessionUnits.toLocaleString();
+
+  const p = state.activeProvider;
+  if(p){
+    ensureTodayCounter(p);
+    const used = counters[p].calls;
+    const limit = state.limits[p];
+    $('stat-today-val').textContent = limit > 0 ? `${used} / ${limit}` : `${used} / ∞`;
+    $('stat-today-sub').textContent = `${p} · today`;
+    const card = $('stat-today');
+    card.classList.remove('warn','danger');
+    if(limit > 0){
+      if(used >= limit) card.classList.add('danger');
+      else if(used >= limit * 0.8) card.classList.add('warn');
+    }
+  } else {
+    $('stat-today-val').textContent = '— / —';
+    $('stat-today-sub').textContent = 'no provider active';
+  }
+
+  $('stat-cache-val').textContent = state.sessionCacheSaves.toLocaleString();
+  $('stat-cached-total-val').textContent = cacheCount().toLocaleString();
+}
+
+/* ============================================================
+   MODAL
+============================================================ */
+elBtnConfig.addEventListener('click', ()=>{
+  $('semrush-key').value = state.apis.semrush.key;
+  $('semrush-db').value  = state.apis.semrush.db || 'us';
+  $('moz-token').value   = state.apis.moz.token;
+  $('lim-semrush').value = state.limits.semrush;
+  $('lim-moz').value     = state.limits.moz;
+  $('cache-days').value  = state.cacheDays;
+  $('opt-skip-backlinks').checked = state.skipBacklinks;
+  elModal.classList.add('open');
+});
+$('modal-cancel').addEventListener('click', ()=> elModal.classList.remove('open'));
+elModal.addEventListener('click', e=>{ if(e.target === elModal) elModal.classList.remove('open'); });
+$('modal-save').addEventListener('click', ()=>{
+  state.apis.semrush.key = $('semrush-key').value.trim();
+  state.apis.semrush.db  = ($('semrush-db').value.trim() || 'us').toLowerCase();
+  state.apis.moz.token   = $('moz-token').value.trim();
+  state.limits.semrush   = Math.max(0, parseInt($('lim-semrush').value || '0', 10));
+  state.limits.moz       = Math.max(0, parseInt($('lim-moz').value || '0', 10));
+  state.cacheDays        = Math.max(1, parseInt($('cache-days').value || '30', 10));
+  state.skipBacklinks    = $('opt-skip-backlinks').checked;
+  persistSettings();
+  refreshActiveProvider();
+  elModal.classList.remove('open');
+});
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.querySelector(`.tab-panel[data-panel="${t.dataset.tab}"]`).classList.add('active');
+  });
+});
+elProvider.addEventListener('change', refreshActiveProvider);
+$('link-clear-cache').addEventListener('click', e=>{
+  e.preventDefault();
+  if(confirm('Clear all cached results? This cannot be undone.')){
+    clearCache();
+    refreshEstimator();
+  }
+});
+
+/* ============================================================
+   API CALLS — through Vercel proxy
+============================================================ */
+function buildProxyURL(params){
+  const qs = new URLSearchParams(params).toString();
+  return PROXY_URL + '?' + qs;
+}
+
+async function fetchMoz(domain){
+  const token = state.apis.moz.token;
+  const url = buildProxyURL({ provider:'moz', domain });
+  const headers = { 'Content-Type':'application/json' };
+  if(token) headers['X-Moz-Token'] = token;
+
+  const res = await fetch(url, { method:'POST', headers });
+  bumpCounter('moz', COST.moz_site_metrics);
+
+  if(!res.ok){
+    const txt = await res.text().catch(()=> '');
+    throw new Error(`Moz HTTP ${res.status}${txt? ': '+txt.slice(0,140):''}`);
+  }
+  const data = await res.json();
+  if(data.error) throw new Error('Moz: ' + (data.error.message || JSON.stringify(data.error)));
+  const m = data.result?.site_metrics || {};
+  return {
+    da: m.domain_authority ?? null,
+    pa: m.page_authority ?? null,
+    spam: m.spam_score ?? null,
+    linkingDomains: m.linking_domains ?? null,
+    backlinks: m.external_pages_to_root_domain ?? m.external_pages ?? null,
+  };
+}
+
+async function semrushCall(type, domain){
+  const key = state.apis.semrush.key;
+  const db  = state.apis.semrush.db || 'us';
+
+  const params = { provider:'semrush', type, domain, database: db };
+  const url = buildProxyURL(params);
+  const headers = {};
+  if(key) headers['X-Semrush-Key'] = key;
+
+  const res = await fetch(url, { headers });
+  if(!res.ok){
+    const txt = await res.text().catch(()=> '');
+    throw new Error(`Proxy HTTP ${res.status}${txt? ': '+txt.slice(0,140):''}`);
+  }
+  const j = await res.json();
+  if(j.error) throw new Error(j.error);
+  const text = j.body || '';
+  if(!text || text.startsWith('ERROR')) throw new Error('Semrush: ' + (text || 'empty response'));
+  return text;
+}
+
+async function fetchSemrush(domain){
+  const text1 = await semrushCall('domain_ranks', domain);
+  bumpCounter('semrush', COST.semrush_domain_ranks);
+
+  const lines = text1.trim().split(/\r?\n/);
+  if(lines.length < 2) throw new Error('Semrush: no data');
+  const headers = lines[0].split(';');
+  const values  = lines[1].split(';');
+  const row = {};
+  headers.forEach((h,i)=> row[h.trim()] = (values[i]||'').trim());
+
+  let authority=null, backlinks=null, refDomains=null;
+  if(!state.skipBacklinks){
+    try{
+      const text2 = await semrushCall('backlinks_overview', domain);
+      bumpCounter('semrush', COST.semrush_backlinks_overview);
+      const ls = text2.trim().split(/\r?\n/);
+      if(ls.length >= 2){
+        const h2 = ls[0].split(';');
+        const v2 = ls[1].split(';');
+        const o = {};
+        h2.forEach((h,i)=> o[h.trim()] = (v2[i]||'').trim());
+        authority  = o.ascore ? Number(o.ascore) : null;
+        backlinks  = o.total ? Number(o.total) : null;
+        refDomains = o.domains_num ? Number(o.domains_num) : null;
+      }
+    } catch{}
+  }
+
+  return {
+    authority,
+    rank: row.Rk ? Number(row.Rk) : null,
+    organicKeywords: row.Or ? Number(row.Or) : null,
+    organicTraffic: row.Ot ? Number(row.Ot) : null,
+    organicCost: row.Oc ? Number(row.Oc) : null,
+    adwordsKeywords: row.Ad ? Number(row.Ad) : null,
+    adwordsTraffic: row.At ? Number(row.At) : null,
+    backlinks, refDomains,
+  };
+}
+
+/* ============================================================
+   ANALYZE
+============================================================ */
+elBtnAnalyze.addEventListener('click', analyze);
+elBtnClear.addEventListener('click', ()=>{
+  elUrls.value = '';
+  elResultsCard.style.display = 'none';
+  state.results = [];
+  refreshEstimator();
+});
+
+async function analyze(){
+  const raw = elUrls.value.trim();
+  if(!raw){ alert('Please enter at least one URL.'); return; }
+  refreshActiveProvider();
+  if(!state.activeProvider){
+    alert('Configure a provider first.');
+    return;
+  }
+
+  const urls = raw.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const provider = state.activeProvider;
+
+  const domainCache = {};
+  state.results = urls.map(u => ({
+    url: u, domain: extractDomain(u),
+    status: 'pending', data: null, error: null, fromCache: false,
+  }));
+  state.sessionCacheSaves = 0;
+
+  renderResults(provider);
+  elProgressWrap.classList.add('show');
+  elBtnAnalyze.disabled = true;
+  elBtnConfig.disabled = true;
+
+  let done = 0;
+  const total = urls.length;
+  let dailyBlocked = false;
+  let consecutiveAuthErrors = 0;
+
+  for(let i = 0; i < urls.length; i++){
+    const r = state.results[i];
+    elProgressText.textContent = `Checking ${i+1} / ${total}: ${r.domain}`;
+
+    const cached = getCached(provider, r.domain);
+    if(cached){
+      r.status = 'ok'; r.data = cached.data; r.fromCache = true;
+      state.sessionCacheSaves++;
+      done++; elProgressFill.style.width = (done/total*100).toFixed(1) + '%';
+      renderResults(provider); renderStats();
+      continue;
+    }
+
+    if(domainCache[r.domain]){
+      r.status = 'ok'; r.data = domainCache[r.domain]; r.fromCache = true;
+      state.sessionCacheSaves++;
+      done++; elProgressFill.style.width = (done/total*100).toFixed(1) + '%';
+      renderResults(provider); renderStats();
+      continue;
+    }
+
+    if(state.limits[provider] > 0){
+      ensureTodayCounter(provider);
+      if(counters[provider].calls >= state.limits[provider]){
+        r.status = 'blocked';
+        r.error = `Daily limit reached (${state.limits[provider]} calls)`;
+        dailyBlocked = true;
+        done++; elProgressFill.style.width = (done/total*100).toFixed(1) + '%';
+        renderResults(provider);
+        continue;
+      }
+    }
+
+    try{
+      const data = provider === 'moz'
+        ? await fetchMoz(r.domain)
+        : await fetchSemrush(r.domain);
+      r.status = 'ok'; r.data = data;
+      setCached(provider, r.domain, data);
+      domainCache[r.domain] = data;
+      consecutiveAuthErrors = 0;
+    }catch(err){
+      r.status = 'error';
+      r.error = err.message || String(err);
+
+      // Detect missing API key error and abort early
+      if(/Missing (Semrush|Moz)/i.test(r.error)){
+        consecutiveAuthErrors++;
+        if(consecutiveAuthErrors >= 2){
+          for(let j = i+1; j < urls.length; j++){
+            state.results[j].status = 'blocked';
+            state.results[j].error = 'Aborted — API key missing. Add it in Configure, or set it in Vercel Environment Variables.';
+          }
+          done = total;
+          elProgressFill.style.width = '100%';
+          renderResults(provider);
+          elProgressText.textContent = '🛑 Aborted: missing API key.';
+          elBtnAnalyze.disabled = false;
+          elBtnConfig.disabled = false;
+          return;
+        }
+      }
+    }
+
+    done++;
+    elProgressFill.style.width = (done/total*100).toFixed(1) + '%';
+    renderResults(provider);
+    await new Promise(res => setTimeout(res, 120));
+  }
+
+  elProgressText.textContent = dailyBlocked
+    ? `Done. ⚠ Daily limit hit — some URLs skipped.`
+    : `Done. Checked ${total} URL${total>1?'s':''} · ${state.sessionCacheSaves} from cache.`;
+  elBtnAnalyze.disabled = false;
+  elBtnConfig.disabled = false;
+  refreshEstimator();
+}
+
+/* ============================================================
+   RENDER
+============================================================ */
+function renderResults(provider){
+  elResultsCard.style.display = 'block';
+  elResultsTitle.textContent = provider === 'moz' ? 'Results (Moz)' : 'Results (Semrush)';
+  const okCount = state.results.filter(r=>r.status==='ok').length;
+  const errCount = state.results.filter(r=>r.status==='error').length;
+  const blockedCount = state.results.filter(r=>r.status==='blocked').length;
+  const cCount = state.results.filter(r=>r.fromCache).length;
+  elResultsMeta.textContent =
+    `${okCount} ok · ${cCount} cached · ${errCount} errors${blockedCount?' · '+blockedCount+' blocked':''} · ${state.results.length} total`;
+
+  const thead = elTable.querySelector('thead');
+  const tbody = elTable.querySelector('tbody');
+
+  if(provider === 'moz'){
+    thead.innerHTML = `<tr><th>#</th><th>URL</th><th>DA</th><th>PA</th><th>Spam</th><th>Linking Domains</th><th>Backlinks</th><th>Status</th></tr>`;
+  } else {
+    thead.innerHTML = `<tr><th>#</th><th>URL</th><th>Authority</th><th>Organic Traffic</th><th>Organic KW</th><th>Backlinks</th><th>Ref Domains</th><th>Status</th></tr>`;
+  }
+  tbody.innerHTML = state.results.map((r,i)=> renderRow(r, i, provider)).join('');
+}
+
+function renderRow(r, i, provider){
+  if(r.status === 'pending'){
+    return `<tr><td>${i+1}</td><td class="url-cell">${escape(r.url)}</td>
+            <td colspan="5" style="color:#9ca3af">…</td>
+            <td><span class="status-ok" style="background:#f3f4f6;color:#6b7280">pending</span></td></tr>`;
+  }
+  if(r.status === 'error'){
+    return `<tr><td>${i+1}</td><td class="url-cell">${escape(r.url)}</td>
+            <td colspan="5" style="color:var(--red);font-size:12px">${escape(r.error)}</td>
+            <td><span class="status-err">error</span></td></tr>`;
+  }
+  if(r.status === 'blocked'){
+    return `<tr><td>${i+1}</td><td class="url-cell">${escape(r.url)}</td>
+            <td colspan="5" style="color:#b45309;font-size:12px">${escape(r.error)}</td>
+            <td><span class="status-blocked">blocked</span></td></tr>`;
+  }
+  const d = r.data;
+  const badge = r.fromCache
+    ? '<span class="status-cache">cached</span>'
+    : '<span class="status-ok">ok</span>';
+
+  if(provider === 'moz'){
+    return `<tr>
+      <td>${i+1}</td>
+      <td class="url-cell"><a href="${escape(r.url)}" target="_blank" rel="noopener">${escape(r.url)}</a></td>
+      <td class="num ${scoreClass(d.da,50,30)}">${d.da ?? '—'}</td>
+      <td class="num ${scoreClass(d.pa,40,25)}">${d.pa ?? '—'}</td>
+      <td class="num ${spamClass(d.spam)}">${d.spam ?? '—'}</td>
+      <td class="num">${fmtNum(d.linkingDomains)}</td>
+      <td class="num">${fmtNum(d.backlinks)}</td>
+      <td>${badge}</td>
+    </tr>`;
+  } else {
+    return `<tr>
+      <td>${i+1}</td>
+      <td class="url-cell"><a href="${escape(r.url)}" target="_blank" rel="noopener">${escape(r.url)}</a></td>
+      <td class="num ${scoreClass(d.authority,50,30)}">${d.authority ?? '—'}</td>
+      <td class="num">${fmtNum(d.organicTraffic)}</td>
+      <td class="num">${fmtNum(d.organicKeywords)}</td>
+      <td class="num">${fmtNum(d.backlinks)}</td>
+      <td class="num">${fmtNum(d.refDomains)}</td>
+      <td>${badge}</td>
+    </tr>`;
+  }
+}
+
+/* ============================================================
+   EXPORT
+============================================================ */
+elBtnExport.addEventListener('click', ()=>{
+  if(!state.results.length) return;
+  const provider = state.activeProvider;
+  let header, rows;
+  if(provider === 'moz'){
+    header = ['URL','Domain','DA','PA','Spam Score','Linking Domains','Backlinks','Status','From Cache','Error'];
+    rows = state.results.map(r => {
+      const d = r.data || {};
+      return [r.url, r.domain, d.da ?? '', d.pa ?? '', d.spam ?? '',
+              d.linkingDomains ?? '', d.backlinks ?? '',
+              r.status, r.fromCache?'yes':'no', r.error ?? ''];
+    });
+  } else {
+    header = ['URL','Domain','Authority Score','Organic Traffic','Organic Keywords','Backlinks','Ref Domains','Status','From Cache','Error'];
+    rows = state.results.map(r => {
+      const d = r.data || {};
+      return [r.url, r.domain, d.authority ?? '', d.organicTraffic ?? '',
+              d.organicKeywords ?? '', d.backlinks ?? '', d.refDomains ?? '',
+              r.status, r.fromCache?'yes':'no', r.error ?? ''];
+    });
+  }
+  const csv = [header, ...rows].map(row =>
+    row.map(cell => {
+      const s = String(cell ?? '');
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+    }).join(',')
+  ).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `bulk-url-check-${provider}-${Date.now()}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+});
+
+/* INIT */
+refreshActiveProvider();
+renderStats();
+</script>
+</body>
+</html>

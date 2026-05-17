@@ -1,0 +1,6 @@
+{
+  "name": "bulk-url-checker",
+  "version": "1.0.0",
+  "description": "Bulk URL Checker for Moz & Semrush APIs",
+  "private": true
+}
